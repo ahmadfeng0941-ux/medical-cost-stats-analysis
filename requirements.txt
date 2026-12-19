@@ -1,0 +1,11 @@
+pandas
+numpy
+scipy
+matplotlib
+seaborn
+jupyter
+nbformat
+nbclient
+streamlit
+reportlab
+python-pptx
