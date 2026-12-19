@@ -21,7 +21,7 @@ Run from the repository root. The GUI accepts an alternative CSV with the same s
 - `analysis.ipynb` and `analysis.executed.ipynb`: seeded Python analysis and captured outputs.
 - `app.py`: four-tab Streamlit data explorer, visual analysis, probability calculator, and test lab.
 - `dataset/insurance.csv`: data used by notebook and app.
-- `reports/Medical_Cost_Personal_Analysis_Report.pdf`: report.
+- `reports/Medical_Cost_Personal_Analysis_Report_Blnd_Saify.pdf`: corrected report (use this if the original PDF is open and locked).
 - `reports/Medical_Cost_Personal_Analysis_Presentation.pptx`: slides with notes.
 - `figures/`: exported plot(s).
 - `requirements.txt`: dependencies.
