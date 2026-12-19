@@ -11,8 +11,10 @@ Probability and Statistics group project by Ahmad Qubad, Zhanyar Yousif, Rashad 
 ```powershell
 python -m pip install -r requirements.txt
 jupyter notebook analysis.executed.ipynb
-python -m streamlit run app.py
+powershell -NoProfile -ExecutionPolicy Bypass -File .\start-app.ps1
 ```
+
+For the app alone, `start-app.ps1` creates an isolated Python 3.12 environment and installs `requirements-app.txt`. This avoids the native Streamlit startup crash observed with the available Python 3.14 runtime. Run the launcher from PowerShell in the project folder.
 
 Run from the repository root. The GUI accepts an alternative CSV with the same seven columns.
 
@@ -24,7 +26,8 @@ Run from the repository root. The GUI accepts an alternative CSV with the same s
 - `reports/Medical_Cost_Personal_Analysis_Report.pdf`: final report.
 - `reports/Medical_Cost_Personal_Analysis_Presentation.pptx`: slides with notes.
 - `figures/`: exported plot(s).
-- `requirements.txt`: dependencies.
+- `requirements.txt`: full notebook and report dependencies.
+- `requirements-app.txt` and `start-app.ps1`: app-only dependencies and isolated Python 3.12 launcher.
 
 The high-cost event is charges strictly above $20,000. Sampling uses a reproducible seed of 42. Tests include one-sample t, Welch t, one-way ANOVA, and chi-square; p-values and assumptions are described in the notebook. No result implies causality.
 
