@@ -12,7 +12,7 @@ from pptx.dml.color import RGBColor
 
 root=Path(__file__).parent; r=json.loads((root/'reports'/'results.json').read_text(encoding='utf-8'))
 # Report
-pdf=root/'reports'/'Medical_Cost_Personal_Analysis_Report_Blnd_Saify.pdf'
+pdf=root/'reports'/'Medical_Cost_Personal_Analysis_Report.pdf'
 styles=getSampleStyleSheet(); styles.add(ParagraphStyle(name='CoverTitle',parent=styles['Title'],fontSize=25,leading=31,textColor=colors.HexColor('#17324D'),alignment=TA_CENTER,spaceAfter=15)); styles.add(ParagraphStyle(name='Small',parent=styles['BodyText'],fontSize=8,leading=11));
 doc=SimpleDocTemplate(str(pdf),pagesize=letter,rightMargin=.7*inch,leftMargin=.7*inch,topMargin=.65*inch,bottomMargin=.65*inch)
 story=[]
