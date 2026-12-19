@@ -1,6 +1,6 @@
 # Medical Cost Personal Analysis
 
-Probability and Statistics group project by Ahmad Qubad, Zhanyar Yousif, Rashad Sarwar, and Blnd (name as supplied). This is a Python statistical analysis of personal medical insurance charges, not prediction or machine learning; associations are not causal effects.
+Probability and Statistics group project by Ahmad Qubad, Zhanyar Yousif, Rashad Sarwar, and Blnd Saify (name as supplied). This is a Python statistical analysis of personal medical insurance charges, not prediction or machine learning; associations are not causal effects.
 
 ## Dataset and provenance
 
@@ -32,4 +32,4 @@ The high-cost event is charges strictly above $20,000. Sampling uses a reproduci
 
 Local branches and tags can be created here. To meet the public-repository, pull-request, and 8–12 real group-commit requirements, create/authenticate a GitHub repository and let each student make/review their own commits and PRs. Do not misattribute commits or claim unpublished branches are public. Suggested branches: `feature/eda-descriptive`, `feature/probability-inferential`, and `feature/gui-app`; tags: `v1.0-notebook` and `v2.0-gui`. After creating a public repo, add its remote and push branches/tags; open and merge PRs using the student accounts. GUI screenshots can be captured after running the app; none are fabricated here.
 
-Suggested group presentation sections: Ahmad—dataset and descriptive statistics; Zhanyar—probability; Rashad—inference and correlations; Blnd—GUI and limitations. Confirm the fourth student's preferred spelling and adapt roles to actual participation.
+Suggested group presentation sections: Ahmad—dataset and descriptive statistics; Zhanyar—probability; Rashad—inference and correlations; Blnd Saify—GUI and limitations. Confirm the fourth student's preferred spelling and adapt roles to actual participation.
