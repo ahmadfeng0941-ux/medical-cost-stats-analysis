@@ -1,6 +1,6 @@
 # Medical Cost Personal Analysis
 
-Probability and Statistics group project by Ahmad Qubad, Zhanyar Yousif, Rashad Sarwar, and Blnd Saify (name as supplied). This is a Python statistical analysis of personal medical insurance charges, not prediction or machine learning; associations are not causal effects.
+Probability and Statistics group project by Ahmad Qubad, Zhanyar Yousif, Rashad Sarwar, and Blnd Saify . This is a Python statistical analysis of personal medical insurance charges, not prediction or machine learning; associations are not causal effects.
 
 ## Dataset and provenance
 
