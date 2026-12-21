@@ -29,12 +29,12 @@ with tabs[0]:
     st.subheader("Dataset explorer")
     a,b,c=st.columns(3); a.metric("Rows", f"{len(df):,}"); b.metric("Variables", df.shape[1]); c.metric("Missing cells", int(df.isna().sum().sum()))
     st.write("Exact duplicate rows:", int(df.duplicated().sum()))
-    st.dataframe(df.head(100), use_container_width=True)
-    st.subheader("Column summary"); st.dataframe(df.describe(include="all").T, use_container_width=True)
+    st.dataframe(df.head(100), width="stretch")
+    st.subheader("Column summary"); st.dataframe(df.describe(include="all").T, width="stretch")
     st.subheader("Missing-value filter")
     missing_only=st.checkbox("Show only rows with missing values")
     shown=df[df.isna().any(axis=1)] if missing_only else df
-    st.dataframe(shown.head(200), use_container_width=True)
+    st.dataframe(shown.head(200), width="stretch")
     numeric=[x for x in df.select_dtypes(include="number").columns]
     col=st.selectbox("Inspect numerical variable", numeric)
     q1,q3=df[col].quantile([.25,.75]); iqr=q3-q1
@@ -42,13 +42,14 @@ with tabs[0]:
     out=(df[col]<lo)|(df[col]>hi)
     st.write(f"Tukey outlier fences: {lo:,.3f} to {hi:,.3f}; flagged {int(out.sum())} rows.")
     if st.checkbox("Show only rows outside selected variable's Tukey fences"):
-        st.dataframe(df.loc[out], use_container_width=True)
+        st.dataframe(df.loc[out], width="stretch")
 with tabs[1]:
     st.subheader("Descriptive statistics")
     selected=st.selectbox("Variable", df.select_dtypes(include="number").columns.tolist(), index=list(df.select_dtypes(include="number").columns).index("charges"))
     x=df[selected]; q1,med,q3=x.quantile([.25,.5,.75]); iqr=q3-q1
-    descriptive = {"Mean":x.mean(), "Median":med, "Mode(s)":str(x.mode().tolist()), "Range":x.max()-x.min(), "Sample variance":x.var(), "Sample SD":x.std(), "Q1":q1, "Q3":q3, "P5":x.quantile(.05), "P95":x.quantile(.95), "Tukey outlier count":int(((x < q1-1.5*iqr) | (x > q3+1.5*iqr)).sum())}
-    st.dataframe(pd.Series(descriptive).to_frame("value"))
+    descriptive_values = {"Mean":x.mean(), "Median":med, "Mode(s)":", ".join(f"{m:,.4f}" for m in x.mode().tolist()), "Range":x.max()-x.min(), "Sample variance":x.var(), "Sample SD":x.std(), "Q1":q1, "Q3":q3, "P5":x.quantile(.05), "P95":x.quantile(.95), "Tukey outlier count":int(((x < q1-1.5*iqr) | (x > q3+1.5*iqr)).sum())}
+    descriptive = pd.DataFrame([(k, f"{v:,.3f}" if isinstance(v, (int, float, np.number)) else str(v)) for k,v in descriptive_values.items()], columns=["Measure", "Value"])
+    st.dataframe(descriptive, hide_index=True)
     chart=st.selectbox("Chart type",["Histogram","Box plot","Bar chart","Scatter plot","Correlation heatmap"])
     fig,ax=plt.subplots(figsize=(9,5))
     if chart=="Histogram":
@@ -77,19 +78,57 @@ with tabs[2]:
     st.write(f"Expected charges E[X]=${ch.mean():,.2f}; empirical population variance=${ch.var(ddof=0):,.2f}².")
     st.write(f"Normal approximation P(X > ${threshold:,.0f})={stats.norm.sf(z):.3%}; empirical probability={hi.mean():.3%}. Charges are right-skewed, so treat the normal estimate cautiously.")
 with tabs[3]:
-    st.subheader("Test selector")
-    test=st.selectbox("Test",["One-sample t-test vs $10,000","Welch t-test by smoker","One-way ANOVA by region","Chi-square: smoker vs high cost","Pearson / Spearman correlation"])
-    if test=="One-sample t-test vs $10,000":
-        res=stats.ttest_1samp(df.charges,10000); st.write(f"t={res.statistic:.4f}, p={res.pvalue:.5g}; H₀: mean=$10,000.")
-    elif test=="Welch t-test by smoker":
-        res=stats.ttest_ind(df.loc[sm,"charges"],df.loc[~sm,"charges"],equal_var=False); st.write(f"Smoker mean=${df.loc[sm,'charges'].mean():,.2f}; non-smoker mean=${df.loc[~sm,'charges'].mean():,.2f}. Welch t={res.statistic:.4f}, p={res.pvalue:.5g}.")
-    elif test=="One-way ANOVA by region":
-        res=stats.f_oneway(*[g.charges for _,g in df.groupby("region")]); st.write(f"F={res.statistic:.4f}, p={res.pvalue:.5g}; omnibus test of equal regional means.")
-    elif test=="Chi-square: smoker vs high cost":
-        ct=pd.crosstab(df.smoker,df.charges>threshold); stat,pv,dof,ex=stats.chi2_contingency(ct); st.dataframe(ct); st.write(f"χ²={stat:.4f}, df={dof}, p={pv:.5g}; minimum expected count={ex.min():.2f}.")
+    st.subheader("Hypothesis testing lab")
+    numeric_columns = df.select_dtypes(include="number").columns.tolist()
+    categorical_columns = df.select_dtypes(exclude="number").columns.tolist()
+    test = st.selectbox("Test", ["One-sample t-test", "Independent Welch t-test", "One-way ANOVA", "Chi-square test", "Pearson / Spearman correlation"])
+    pv = None
+    if test == "One-sample t-test":
+        response = st.selectbox("Numeric response", numeric_columns, index=numeric_columns.index("charges"), key="one_sample_response")
+        benchmark = st.number_input("Null-hypothesis mean (USD)", value=10000.0, step=500.0)
+        result = stats.ttest_1samp(df[response], popmean=benchmark)
+        pv = result.pvalue
+        st.write(f"H0: mean {response} = ${benchmark:,.2f}; t={result.statistic:.4f}, p={result.pvalue:.5g}.")
+    elif test == "Independent Welch t-test":
+        response = st.selectbox("Numeric response", numeric_columns, index=numeric_columns.index("charges"), key="welch_response")
+        grouping = st.selectbox("Grouping variable", categorical_columns, index=categorical_columns.index("smoker"), key="welch_group")
+        groups = sorted(df[grouping].dropna().unique())
+        first_label = st.selectbox("First group", groups, index=0, key="welch_first")
+        second_label = st.selectbox("Second group", groups, index=1 if len(groups)>1 else 0, key="welch_second")
+        if first_label == second_label:
+            st.warning("Choose two distinct group values to run the Welch test.")
+        else:
+            first = df.loc[df[grouping] == first_label, response].dropna()
+            second = df.loc[df[grouping] == second_label, response].dropna()
+            result = stats.ttest_ind(first, second, equal_var=False)
+            pv = result.pvalue
+            st.write(f"{grouping}: {first_label} mean=${first.mean():,.2f} (n={len(first)}); {second_label} mean=${second.mean():,.2f} (n={len(second)}). Welch t={result.statistic:.4f}, p={result.pvalue:.5g}.")
+    elif test == "One-way ANOVA":
+        response = st.selectbox("Numeric response", numeric_columns, index=numeric_columns.index("charges"), key="anova_response")
+        grouping = st.selectbox("Grouping variable", categorical_columns, index=categorical_columns.index("region"), key="anova_group")
+        groups = [part[response].dropna().to_numpy() for _,part in df.groupby(grouping, observed=True)]
+        result = stats.f_oneway(*groups)
+        pv = result.pvalue
+        st.write(f"H0: mean {response} equal across {grouping} groups; F={result.statistic:.4f}, p={result.pvalue:.5g}.")
+    elif test == "Chi-square test":
+        row_variable = st.selectbox("Row categorical variable", categorical_columns, index=categorical_columns.index("smoker"), key="chi_row")
+        col_variable = st.selectbox("Column variable", [*categorical_columns, "high_cost"], index=len(categorical_columns), key="chi_column")
+        categorical_frame = df.copy()
+        if col_variable == "high_cost":
+            cutoff = st.number_input("High-cost threshold (charges > USD)", min_value=0.0, value=20000.0, step=1000.0, key="chi_cutoff")
+            categorical_frame[col_variable] = df.charges > cutoff
+        contingency_table = pd.crosstab(categorical_frame[row_variable], categorical_frame[col_variable])
+        statistic, pv, dof, expected_counts = stats.chi2_contingency(contingency_table)
+        st.dataframe(contingency_table)
+        st.write(f"H0: {row_variable} and {col_variable} are independent; chi-square={statistic:.4f}, df={dof}, p={pv:.5g}; minimum expected count={expected_counts.min():.2f}.")
     else:
-        col=st.selectbox("Numerical feature",["age","bmi","children"]); pr=stats.pearsonr(df[col],df.charges); sr=stats.spearmanr(df[col],df.charges); st.write(f"Pearson r={pr.statistic:.4f}, p={pr.pvalue:.5g}; Spearman ρ={sr.statistic:.4f}, p={sr.pvalue:.5g}.")
-    if 'res' in locals(): pv=res.pvalue
-    else: pv=pv
-    st.info((f"At α={alpha:.2f}, reject the corresponding null hypothesis." if pv<alpha else f"At α={alpha:.2f}, fail to reject the corresponding null hypothesis.")+" A p-value is not the probability that H₀ is true; association does not establish causation.")
+        predictor = st.selectbox("Numeric predictor", numeric_columns, index=numeric_columns.index("age"), key="corr_predictor")
+        response = st.selectbox("Numeric response", numeric_columns, index=numeric_columns.index("charges"), key="corr_response")
+        pearson = stats.pearsonr(df[predictor], df[response])
+        spearman = stats.spearmanr(df[predictor], df[response])
+        pv = pearson.pvalue
+        st.write(f"Pearson r={pearson.statistic:.4f}, p={pearson.pvalue:.5g}; Spearman rho={spearman.statistic:.4f}, p={spearman.pvalue:.5g}.")
+    if pv is not None and not np.isnan(pv):
+        decision = "reject" if pv < alpha else "fail to reject"
+        st.info(f"At alpha={alpha:.2f}, {decision} the selected null hypothesis. A p-value is not the probability that H0 is true; association does not establish causation.")
 st.caption("Educational statistics project. Results describe this dataset and should not be interpreted as medical, insurance, or causal advice.")
