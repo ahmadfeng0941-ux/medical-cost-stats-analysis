@@ -20,18 +20,23 @@ class MedicalCostAppTests(unittest.TestCase):
         app = self.run_app()
         self.assertEqual(len(app.tabs), 4)
 
-    def test_all_hypothesis_test_options_render(self):
+    def test_tab_four_test_selectors_and_options(self):
         app = self.run_app()
-        for option in [
-            "One-sample t-test vs $10,000",
-            "Welch t-test by smoker",
-            "One-way ANOVA by region",
-            "Chi-square: smoker vs high cost",
-            "Pearson / Spearman correlation",
-        ]:
-            with self.subTest(option=option):
-                app = self.run_app(option, app)
-                self.assertTrue(app.info, f"No p-value interpretation for {option}")
+        choices = [
+            ("One-sample t-test", ["Numeric response"]),
+            ("Independent Welch t-test", ["Numeric response", "Grouping variable", "First group", "Second group"]),
+            ("One-way ANOVA", ["Numeric response", "Grouping variable"]),
+            ("Chi-square test", ["Row categorical variable", "Column variable"]),
+            ("Pearson / Spearman correlation", ["Numeric predictor", "Numeric response"]),
+        ]
+        for test_name, required_labels in choices:
+            with self.subTest(test=test_name):
+                app.selectbox[4].select(test_name).run()
+                self.assertFalse(app.exception, [error.message for error in app.exception])
+                labels = [widget.label for widget in app.selectbox]
+                for label in required_labels:
+                    self.assertIn(label, labels)
+                self.assertTrue(app.info, f"No p-value interpretation for {test_name}")
 
     def test_all_chart_options_render(self):
         app = self.run_app()

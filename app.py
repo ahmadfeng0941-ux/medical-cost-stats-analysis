@@ -78,19 +78,57 @@ with tabs[2]:
     st.write(f"Expected charges E[X]=${ch.mean():,.2f}; empirical population variance=${ch.var(ddof=0):,.2f}².")
     st.write(f"Normal approximation P(X > ${threshold:,.0f})={stats.norm.sf(z):.3%}; empirical probability={hi.mean():.3%}. Charges are right-skewed, so treat the normal estimate cautiously.")
 with tabs[3]:
-    st.subheader("Test selector")
-    test=st.selectbox("Test",["One-sample t-test vs $10,000","Welch t-test by smoker","One-way ANOVA by region","Chi-square: smoker vs high cost","Pearson / Spearman correlation"])
+    st.subheader("Hypothesis testing lab")
+    numeric_columns = df.select_dtypes(include="number").columns.tolist()
+    categorical_columns = df.select_dtypes(exclude="number").columns.tolist()
+    test = st.selectbox("Test", ["One-sample t-test", "Independent Welch t-test", "One-way ANOVA", "Chi-square test", "Pearson / Spearman correlation"])
     pv = None
-    if test=="One-sample t-test vs $10,000":
-        res=stats.ttest_1samp(df.charges,10000); pv=res.pvalue; st.write(f"t={res.statistic:.4f}, p={res.pvalue:.5g}; H₀: mean=$10,000.")
-    elif test=="Welch t-test by smoker":
-        res=stats.ttest_ind(df.loc[sm,"charges"],df.loc[~sm,"charges"],equal_var=False); pv=res.pvalue; st.write(f"Smoker mean=${df.loc[sm,'charges'].mean():,.2f}; non-smoker mean=${df.loc[~sm,'charges'].mean():,.2f}. Welch t={res.statistic:.4f}, p={res.pvalue:.5g}.")
-    elif test=="One-way ANOVA by region":
-        res=stats.f_oneway(*[g.charges for _,g in df.groupby("region")]); pv=res.pvalue; st.write(f"F={res.statistic:.4f}, p={res.pvalue:.5g}; omnibus test of equal regional means.")
-    elif test=="Chi-square: smoker vs high cost":
-        ct=pd.crosstab(df.smoker,df.charges>threshold); stat,pv,dof,ex=stats.chi2_contingency(ct); st.dataframe(ct); st.write(f"χ²={stat:.4f}, df={dof}, p={pv:.5g}; minimum expected count={ex.min():.2f}.")
+    if test == "One-sample t-test":
+        response = st.selectbox("Numeric response", numeric_columns, index=numeric_columns.index("charges"), key="one_sample_response")
+        benchmark = st.number_input("Null-hypothesis mean (USD)", value=10000.0, step=500.0)
+        result = stats.ttest_1samp(df[response], popmean=benchmark)
+        pv = result.pvalue
+        st.write(f"H0: mean {response} = ${benchmark:,.2f}; t={result.statistic:.4f}, p={result.pvalue:.5g}.")
+    elif test == "Independent Welch t-test":
+        response = st.selectbox("Numeric response", numeric_columns, index=numeric_columns.index("charges"), key="welch_response")
+        grouping = st.selectbox("Grouping variable", categorical_columns, index=categorical_columns.index("smoker"), key="welch_group")
+        groups = sorted(df[grouping].dropna().unique())
+        first_label = st.selectbox("First group", groups, index=0, key="welch_first")
+        second_label = st.selectbox("Second group", groups, index=1 if len(groups)>1 else 0, key="welch_second")
+        if first_label == second_label:
+            st.warning("Choose two distinct group values to run the Welch test.")
+        else:
+            first = df.loc[df[grouping] == first_label, response].dropna()
+            second = df.loc[df[grouping] == second_label, response].dropna()
+            result = stats.ttest_ind(first, second, equal_var=False)
+            pv = result.pvalue
+            st.write(f"{grouping}: {first_label} mean=${first.mean():,.2f} (n={len(first)}); {second_label} mean=${second.mean():,.2f} (n={len(second)}). Welch t={result.statistic:.4f}, p={result.pvalue:.5g}.")
+    elif test == "One-way ANOVA":
+        response = st.selectbox("Numeric response", numeric_columns, index=numeric_columns.index("charges"), key="anova_response")
+        grouping = st.selectbox("Grouping variable", categorical_columns, index=categorical_columns.index("region"), key="anova_group")
+        groups = [part[response].dropna().to_numpy() for _,part in df.groupby(grouping, observed=True)]
+        result = stats.f_oneway(*groups)
+        pv = result.pvalue
+        st.write(f"H0: mean {response} equal across {grouping} groups; F={result.statistic:.4f}, p={result.pvalue:.5g}.")
+    elif test == "Chi-square test":
+        row_variable = st.selectbox("Row categorical variable", categorical_columns, index=categorical_columns.index("smoker"), key="chi_row")
+        col_variable = st.selectbox("Column variable", [*categorical_columns, "high_cost"], index=len(categorical_columns), key="chi_column")
+        categorical_frame = df.copy()
+        if col_variable == "high_cost":
+            cutoff = st.number_input("High-cost threshold (charges > USD)", min_value=0.0, value=20000.0, step=1000.0, key="chi_cutoff")
+            categorical_frame[col_variable] = df.charges > cutoff
+        contingency_table = pd.crosstab(categorical_frame[row_variable], categorical_frame[col_variable])
+        statistic, pv, dof, expected_counts = stats.chi2_contingency(contingency_table)
+        st.dataframe(contingency_table)
+        st.write(f"H0: {row_variable} and {col_variable} are independent; chi-square={statistic:.4f}, df={dof}, p={pv:.5g}; minimum expected count={expected_counts.min():.2f}.")
     else:
-        col=st.selectbox("Numerical feature",["age","bmi","children"]); pr=stats.pearsonr(df[col],df.charges); sr=stats.spearmanr(df[col],df.charges); pv=pr.pvalue; st.write(f"Pearson r={pr.statistic:.4f}, p={pr.pvalue:.5g}; Spearman ρ={sr.statistic:.4f}, p={sr.pvalue:.5g}.")
+        predictor = st.selectbox("Numeric predictor", numeric_columns, index=numeric_columns.index("age"), key="corr_predictor")
+        response = st.selectbox("Numeric response", numeric_columns, index=numeric_columns.index("charges"), key="corr_response")
+        pearson = stats.pearsonr(df[predictor], df[response])
+        spearman = stats.spearmanr(df[predictor], df[response])
+        pv = pearson.pvalue
+        st.write(f"Pearson r={pearson.statistic:.4f}, p={pearson.pvalue:.5g}; Spearman rho={spearman.statistic:.4f}, p={spearman.pvalue:.5g}.")
     if pv is not None and not np.isnan(pv):
-        st.info((f"At α={alpha:.2f}, reject the selected null hypothesis." if pv<alpha else f"At α={alpha:.2f}, fail to reject the selected null hypothesis.")+" A p-value is not the probability that H₀ is true; association does not establish causation.")
+        decision = "reject" if pv < alpha else "fail to reject"
+        st.info(f"At alpha={alpha:.2f}, {decision} the selected null hypothesis. A p-value is not the probability that H0 is true; association does not establish causation.")
 st.caption("Educational statistics project. Results describe this dataset and should not be interpreted as medical, insurance, or causal advice.")
