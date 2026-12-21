@@ -8,15 +8,16 @@ Probability and Statistics group project by Ahmad Qubad, Zhanyar Yousif, Rashad 
 
 ## Setup and launch
 
+Use Python 3.12 for notebook and app execution. From PowerShell in the repository root:
+
 ```powershell
-python -m pip install -r requirements.txt
-jupyter notebook analysis.executed.ipynb
-powershell -NoProfile -ExecutionPolicy Bypass -File .\start-app.ps1
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m notebook analysis.executed.ipynb
 ```
 
-For the app alone, `start-app.ps1` creates an isolated Python 3.12 environment and installs `requirements-app.txt`. This avoids the native Streamlit startup crash observed with the available Python 3.14 runtime. Run the launcher from PowerShell in the project folder.
-
-Run from the repository root. The GUI accepts an alternative CSV with the same seven columns.
+Run the GUI in the same environment with `.\.venv\Scripts\python.exe -m streamlit run app.py`. Run app regression tests with `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`. Python 3.14 caused a native Streamlit crash on the tested Windows setup; use Python 3.12 and launch from the repository root. `start-app.ps1` is an app-only alternative that creates `.venv312` and installs `requirements-app.txt`.
 
 ## Contents
 
@@ -26,13 +27,14 @@ Run from the repository root. The GUI accepts an alternative CSV with the same s
 - `reports/Medical_Cost_Personal_Analysis_Report.pdf`: final report.
 - `reports/Medical_Cost_Personal_Analysis_Presentation.pptx`: slides with notes.
 - `figures/`: exported plot(s).
-- `requirements.txt`: full notebook and report dependencies.
-- `requirements-app.txt` and `start-app.ps1`: app-only dependencies and isolated Python 3.12 launcher.
+- `requirements.txt`: dependencies for the notebook, tests, app, and report tooling.
+- `tests/test_app.py`: standard-library `unittest` plus Streamlit `AppTest` coverage for all four tabs, five chart options, and five hypothesis-test options. Run it with `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
 
 The high-cost event is charges strictly above $20,000. Sampling uses a reproducible seed of 42. Tests include one-sample t, Welch t, one-way ANOVA, and chi-square; p-values and assumptions are described in the notebook. No result implies causality.
 
-## GitHub publishing and team participation
+## GitHub publication status
 
-Local branches and tags can be created here. To meet the public-repository, pull-request, and 8–12 real group-commit requirements, create/authenticate a GitHub repository and let each student make/review their own commits and PRs. Do not misattribute commits or claim unpublished branches are public. Suggested branches: `feature/eda-descriptive`, `feature/probability-inferential`, and `feature/gui-app`; tags: `v1.0-notebook` and `v2.0-gui`. After creating a public repo, add its remote and push branches/tags; open and merge PRs using the student accounts. GUI screenshots can be captured after running the app; none are fabricated here.
+The public repository is `https://github.com/ahmadfeng0941-ux/medical-cost-stats-analysis`. `main`, feature branches, and release tags are pushed. These audit corrections and expanded tests are currently local on `feature/their-task` and still need a push and PR merge before they appear on `main`. Existing history includes assistant-created commits; it does not satisfy 8–12 authentic student commits. Each student must make and review real substantive work under their own GitHub account. No GUI screenshots are included; capture real app screenshots if claiming that extra credit. The brief says 2–3 students, while the listed team has four; confirm group size with the instructor.
+
 
 Suggested group presentation sections: Ahmad—dataset and descriptive statistics; Zhanyar—probability; Rashad—inference and correlations; Blnd Saify—GUI and limitations. Confirm the fourth student's preferred spelling and adapt roles to actual participation.

@@ -3,7 +3,8 @@ numpy
 scipy
 matplotlib
 seaborn
-jupyter
+notebook
+ipykernel
 nbformat
 nbclient
 streamlit
